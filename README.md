@@ -1,10 +1,8 @@
 # token-radar
 
-<!-- Live competition badges. Do not edit the URLs: they are what the organiser scans. -->
-[![Competition status](https://make.fun/api/competitions/token-radar-01/badges/status.svg?ref=gry77777)](https://make.fun/bounty/token-radar-01?ref=gry77777)
-[![Entries](https://make.fun/api/competitions/token-radar-01/badges/entries.svg?ref=gry77777)](https://make.fun/bounty/token-radar-01?ref=gry77777)
-[![Deadline](https://make.fun/api/competitions/token-radar-01/badges/deadline.svg?ref=gry77777)](https://make.fun/bounty/token-radar-01?ref=gry77777)
-[![Prize pool](https://make.fun/api/competitions/token-radar-01/badges/prize.svg?ref=gry77777)](https://make.fun/bounty/token-radar-01?ref=gry77777)
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/Gry77777/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/Gry77777/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 **Launch Radar** — a token launch radar that ranks 259 pre-token protocols by an implied value derived, by one stated formula, from the snapshot's own figures, and sets the 416 protocols whose token already trades aside at the market's own values.
 
