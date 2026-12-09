@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Radar — pre-token protocols ranked by implied value</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board-title">Skip to the board</a>
+<div id="app">
+  <header class="masthead">
+    <div class="masthead-in">
+      <p class="kicker">Token launch radar</p>
+      <h1>Launch Radar</h1>
+      <p class="standfirst" id="standfirst">Pre-token protocols, ranked by what their token would be worth if the record stayed as it is.</p>
+      <p class="meta" id="meta"></p>
+    </div>
+  </header>
+  <main>
+    <section class="model" id="model" aria-label="How the implied value is derived"></section>
+    <section class="board" aria-label="The ranked board">
+      <div class="board-head">
+        <h2 id="board-title">The board</h2>
+        <div class="tabs" role="tablist" aria-label="Board views">
+          <button type="button" class="tab is-on" id="tab-pre" role="tab" aria-selected="true">Pre-token board</button>
+          <button type="button" class="tab" id="tab-live" role="tab" aria-selected="false">Live tokens, set aside</button>
+        </div>
+      </div>
+      <form class="controls" id="controls">
+        <label class="ctl ctl-search">Search
+          <input type="search" id="q" placeholder="Protocol or category" autocomplete="off">
+        </label>
+        <label class="ctl">Category
+          <select id="f-category"></select>
+        </label>
+        <label class="ctl">Chain
+          <select id="f-chain"></select>
+        </label>
+        <label class="ctl">Min TVL
+          <select id="f-tvl">
+            <option value="0">Any size</option>
+            <option value="50000000">$50M+</option>
+            <option value="250000000">$250M+</option>
+            <option value="1000000000">$1B+</option>
+          </select>
+        </label>
+        <label class="ctl ctl-check">
+          <input type="checkbox" id="f-watch"> Watchlist only
+        </label>
+        <p class="count" id="count" role="status"></p>
+      </form>
+      <div class="table-wrap">
+        <table class="grid" id="grid"></table>
+      </div>
+      <p class="foot" id="foot"></p>
+    </section>
+  </main>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" hidden aria-label="Protocol detail"></aside>
+</div>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
