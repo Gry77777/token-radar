@@ -55,9 +55,29 @@ function holdDaysFor(age: number | null): number {
   return 30;
 }
 
-/** The first chain a protocol names, or a neutral phrase. */
+/**
+ * Chains a farm step can actually be carried out on with a wallet and a
+ * stablecoin position. UTXO chains (Bitcoin, Zcash, Doge, Litecoin) are
+ * where bridged assets come from, not where a vault deposit happens, so a
+ * protocol that names one alongside a smart-contract chain is farmed on
+ * the smart-contract chain; one that names only a UTXO chain keeps it.
+ */
+const UTXO_CHAINS = new Set(['Bitcoin', 'Zcash', 'Doge', 'Litecoin']);
+
+/** The chain a plan is carried out on: first named, UTXO chains last. */
 function firstChain(p: SnapshotProtocol): string {
-  return p.chains.length > 0 ? p.chains[0]! : 'its main chain';
+  return p.chains.find((x) => !UTXO_CHAINS.has(x)) ?? p.chains[0] ?? 'its main chain';
+}
+
+/** A second chain for the widen-the-position step, same rule as firstChain. */
+function secondChain(p: SnapshotProtocol, chain: string): string | null {
+  const rest = p.chains.filter((x) => x !== chain);
+  return rest.find((x) => !UTXO_CHAINS.has(x)) ?? rest[0] ?? null;
+}
+
+/** "a Base app", "an Ethereum app": the article the chain's name takes. */
+function article(word: string): string {
+  return /^[AEIOU]/.test(word) ? 'an' : 'a';
 }
 
 /** The category's playbook: core position, second use, weekly rhythm and closing check. */
@@ -65,13 +85,34 @@ function playbook(p: SnapshotProtocol, capital: number, chain: string): { core: 
   const c = (p.category ?? '').toLowerCase();
   const n = p.name;
   if (c.includes('bridge')) {
-    // Cross from Ethereum to a chain the protocol serves that is not Ethereum
-    // (or into Ethereum from a major L2 when Ethereum is all it names): a
-    // bridge step that starts and ends on the same chain is nonsense.
-    const dest = p.chains.find((x) => x !== 'Ethereum') ?? chain;
-    const src = dest === 'Ethereum' ? 'Arbitrum' : 'Ethereum';
+    // Cross between two chains the snapshot itself names, and no others: a
+    // step that invents a chain the record does not carry (bridging "from
+    // Arbitrum" through a canonical bridge whose record names only
+    // Ethereum) is a plan a reader cannot follow. The one exception is a
+    // canonical bridge recorded on Ethereum alone, where the network on
+    // the other side is the one the protocol's own name states — Base
+    // Bridge serves Base, Scroll Bridge serves Scroll — and the step says
+    // the snapshot records the Ethereum side. A bridge recorded only on a
+    // UTXO chain carries that chain's asset across, not USDC into it.
+    const named = p.chains.filter((x) => !UTXO_CHAINS.has(x));
+    let core: string;
+    if (named.length >= 2) {
+      const src = named.includes('Ethereum') ? 'Ethereum' : named[0]!;
+      const dest = named.find((x) => x !== src)!;
+      core = `Bridge $${capital} of USDC from ${src} to ${dest} through ${n}, then make one swap with the bridged funds in ${article(dest)} ${dest} app so the crossing ends in real activity, not a parked balance.`;
+    } else if (named.length === 1 && named[0] === 'Ethereum') {
+      const dest = n.replace(/\s*(txBridge|Bridge|Gateway)$/i, '').trim();
+      core = dest && dest !== n
+        ? `Bridge $${capital} of USDC from Ethereum to ${dest} through ${n} — the snapshot records the Ethereum side of the bridge — then make one swap with the bridged funds in ${article(dest)} ${dest} app so the crossing ends in real activity, not a parked balance.`
+        : `Bridge $${capital} of USDC from Ethereum across ${n} to the network it serves, then make one swap with the bridged funds there so the crossing ends in real activity, not a parked balance.`;
+    } else if (named.length === 1) {
+      core = `Bridge $${capital} of USDC from ${named[0]} across ${n} to the network on the other side, then make one swap with the bridged funds there so the crossing ends in real activity, not a parked balance.`;
+    } else {
+      const asset = p.chains[0] ?? 'Bitcoin';
+      core = `Bridge $${capital} worth of ${asset === 'Bitcoin' ? 'BTC' : asset} through ${n} into its bridged form on the destination network, and keep the bridged balance in the farming wallet rather than selling it on arrival.`;
+    }
     return {
-      core: `Bridge $${capital} of USDC from ${src} to ${dest} through ${n}, then make one swap with the bridged funds in a ${dest} app so the crossing ends in real activity, not a parked balance.`,
+      core,
       second: `After 7 days, bridge about a fifth of the amount back through ${n} the other way; a one-way trip looks like an exit, and crossing back is what makes the wallet read as a bridge user rather than a passer-through.`,
       weekly: `Cross a small amount, about $${Math.max(10, Math.round(capital / 10))}, in whichever direction you have not used lately; a bridge wallet that only ever crosses once is indistinguishable from a transfer.`,
       closing: `Check ${n}'s own site for a points or quests page and keep the transaction hashes from both directions; bridge claims, when they come, are settled from the crossing record itself.`,
@@ -199,7 +240,7 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): string[] {
   const capital = capitalFor(p.tvl_usd);
   const hold = holdDaysFor(age);
   const { core, second, weekly, closing } = playbook(p, capital, chain);
-  const multi = p.chains.length > 1 ? p.chains[1]! : null;
+  const multi = secondChain(p, chain);
 
   const steps: string[] = [];
   steps.push(
