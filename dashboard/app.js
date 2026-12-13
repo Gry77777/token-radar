@@ -40,6 +40,11 @@
     '</b> on the house watchlist (TVL floor ' + fmtUsd(DATA.floor_usd) + ') · <b>' + DATA.live_size +
     '</b> live-token protocols set aside · Model <b>' + esc(DATA.model_version) + '</b>';
 
+  /* Tab labels carry their counts, so the separation criterion is visible
+     before either tab is opened: ranked pre-token vs set-aside live. */
+  $('tab-pre').textContent = 'Pre-token board · ' + DATA.rows.length;
+  $('tab-live').textContent = 'Live tokens, set aside · ' + DATA.live.length;
+
   /* ---- The model panel: the method, stated the way lib/model.ts states it ---- */
   var custodyList = M.custody_categories.join(', ');
   var multRows = DATA.peers.categories.map(function (c) {
@@ -47,10 +52,18 @@
       c.multiple.toFixed(3) + '</b> · ' + c.peers + ' peer' + (c.peers === 1 ? '' : 's') +
       (c.custody ? ' · <span class="tag-haircut">haircut</span>' : '') + '</span></div>';
   }).join('');
+  /* The panel leads with the formula and the three counts a reader needs
+     (ranked, watchlist covered, live set aside); the full derivation and
+     every multiple sit one click below it, so the board itself is on the
+     first screen rather than under an essay. */
   $('model').innerHTML =
-    '<h2>How the implied value is derived</h2>' +
-    '<p class="lede">Every figure below comes from the snapshot\'s own numbers, by one formula applied to every protocol alike. No protocol is named in the model, and no value is written in by hand. The board claims what a token would be worth if the protocol\'s record stayed as it is — never that a token will be issued.</p>' +
+    '<div class="model-top"><h2>How the implied value is derived</h2>' +
+    '<p class="stats"><span><b>' + DATA.rows.length + '</b> pre-token ranked</span>' +
+    '<span><b>' + DATA.watchlist_size + ' / ' + DATA.watchlist_size + '</b> watchlist covered</span>' +
+    '<span><b>' + DATA.live.length + '</b> live tokens set aside</span></p></div>' +
     '<p class="formula">implied value = TVL × category multiple × custody haircut × momentum × track record</p>' +
+    '<p class="lede">One formula, applied to every protocol alike, from the snapshot\'s own numbers: no protocol is named in the model and no value is written in by hand. The board claims what a token would be worth if the record stayed as it is — never that a token will be issued.</p>' +
+    '<details><summary>The derivation in full, and every category multiple with its peer count</summary>' +
     '<ol>' +
     '<li><b>Category multiple.</b> For each category, the median market-cap ÷ TVL of the protocols in it that already trade, winsorised at the field\'s 5th–95th percentiles and shrunk toward the global median of <b>×' +
       DATA.peers.global_median.toFixed(3) + '</b> (prior weight ' + M.prior_weight + ' peers, from ' + DATA.peers.tokened_peers +
@@ -66,7 +79,7 @@
       DATA.peers.median_age_days + ' days.</li>' +
     '<li><b>Who is ranked.</b> Every protocol that records no token, minus centralised exchanges, versioned pools, deployments of already-tokened protocols, and wrapped or staked products of tokens that already trade. Protocols that already record a token are never ranked: the second tab shows them apart, at the market\'s own values.</li>' +
     '</ol>' +
-    '<details><summary>The category multiples, with the peer count behind each</summary><div class="mult-grid">' + multRows + '</div></details>';
+    '<div class="mult-grid">' + multRows + '</div></details>';
 
   /* ---- Controls ---- */
   var cats = [];
@@ -137,6 +150,17 @@
     }).join('') + '</tr></thead>';
   }
 
+  /* A protocol on twenty chains must not make its row twenty lines tall:
+     the first two chains, then the count of the rest. The detail drawer
+     names every chain, and the chain filter still matches all of them. */
+  function chainsCell(chains) {
+    if (!chains.length) return '<td class="chains">—</td>';
+    var shown = chains.slice(0, 2).join(', ');
+    var rest = chains.length - 2;
+    return '<td class="chains" title="' + esc(chains.join(', ')) + '">' + esc(shown) +
+      (rest > 0 ? ' <span class="more">+' + rest + ' more</span>' : '') + '</td>';
+  }
+
   function pctCell(n) {
     if (n === null || n === undefined) return '<td class="num">n/a</td>';
     return '<td class="num ' + (n >= 0 ? 'pos' : 'neg') + '">' + fmtPct(n) + '</td>';
@@ -150,10 +174,9 @@
       var body = rows.map(function (r) {
         return '<tr tabindex="0" data-slug="' + esc(r.slug) + '">' +
           '<td class="rank">' + r.rank + '</td>' +
-          '<td class="name">' + esc(r.name) + (r.watchlist ? '<span class="chip">Watchlist</span>' : '') +
-            '<span class="slug">' + esc(r.slug) + '</span></td>' +
+          '<td class="name">' + esc(r.name) + (r.watchlist ? '<span class="chip">Watchlist</span>' : '') + '</td>' +
           '<td class="cat">' + esc(r.category || 'Uncategorised') + '</td>' +
-          '<td class="chains">' + esc(r.chains.join(', ') || '—') + '</td>' +
+          chainsCell(r.chains) +
           '<td class="num">' + fmtUsd(r.tvl_usd) + '</td>' +
           pctCell(r.change_7d) +
           '<td class="num">' + fmtAge(r.age_days) + '</td>' +
@@ -166,10 +189,9 @@
       $('count').textContent = live.length + ' of ' + DATA.live.length + ' live-token protocols';
       var lbody = live.map(function (r) {
         return '<tr>' +
-          '<td class="name">' + esc(r.name) + (r.symbol ? '<span class="chip chip-live">' + esc(r.symbol) + '</span>' : '') +
-            '<span class="slug">' + esc(r.slug) + '</span></td>' +
+          '<td class="name">' + esc(r.name) + (r.symbol ? '<span class="chip chip-live">' + esc(r.symbol) + '</span>' : '') + '</td>' +
           '<td class="cat">' + esc(r.category || 'Uncategorised') + '</td>' +
-          '<td class="chains">' + esc(r.chains.join(', ') || '—') + '</td>' +
+          chainsCell(r.chains) +
           '<td class="num">' + fmtUsd(r.tvl_usd) + '</td>' +
           pctCell(r.change_7d) +
           '<td class="num">' + fmtUsd(r.mcap_usd) + '</td></tr>';
@@ -224,7 +246,7 @@
       '<button type="button" class="close" id="d-close">Close ✕</button>' +
       '<p class="kicker">Rank #' + r.rank + ' of ' + DATA.rows.length + '</p>' +
       '<h3>' + esc(r.name) + (r.watchlist ? '<span class="chip">Watchlist</span>' : '') + '</h3>' +
-      '<p class="d-sub">' + esc(r.category || 'Uncategorised') + ' · ' + esc(r.chains.join(', ') || 'no chain named') +
+      '<p class="d-sub">' + esc(r.category || 'Uncategorised') + ' · ' + esc(r.slug) + ' · ' + esc(r.chains.join(', ') || 'no chain named') +
         ' · records no token in the snapshot</p>' +
       '<dl class="facts">' +
       '<div><dt>Implied value</dt><dd>' + fmtUsd(r.implied_value_usd) + '</dd></div>' +
